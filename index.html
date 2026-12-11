@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Combatendo o Bom Combate | Controle de Presença</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+    <aside class="sidebar">
+        <a class="brand" href="#" aria-label="Combatendo o Bom Combate">
+            <span class="brand-mark">柔</span>
+            <span class="brand-name">COMBATENDO<br>O BOM COMBATE</span>
+        </a>
+
+        <nav class="sidebar-nav" aria-label="Menu principal">
+            <button class="nav-item active" data-view="dashboard">
+                <span class="nav-icon">⌂</span><span>Visão geral</span>
+            </button>
+            <button class="nav-item" data-view="attendance">
+                <span class="nav-icon">✓</span><span>Presenças</span>
+            </button>
+            <button class="nav-item" data-view="students">
+                <span class="nav-icon">♙</span><span>Alunos</span>
+            </button>
+            <button class="nav-item" data-view="classes">
+                <span class="nav-icon">▦</span><span>Turmas</span>
+            </button>
+        </nav>
+
+        <div class="sidebar-bottom">
+            <div class="profile">
+                <div class="avatar">EB</div>
+                <div><strong>Edgard Besada</strong><span>Professor</span></div>
+            </div>
+        </div>
+    </aside>
+
+    <main class="main">
+        <header class="topbar">
+            <button class="mobile-menu" aria-label="Abrir menu">☰</button>
+            <div>
+                <p class="today" id="today-label">Hoje</p>
+                <h1 id="page-title">Visão geral</h1>
+            </div>
+            <button class="primary-button" id="open-student-modal">
+                <span>＋</span> Novo aluno
+            </button>
+        </header>
+
+        <div class="content" id="dashboard-view">
+            <section class="stats-grid">
+                <article class="stat-card">
+                    <div class="stat-icon blue">♙</div>
+                    <div><span>Alunos ativos</span><strong id="active-count">0</strong></div>
+                    <small>Alunos cadastrados</small>
+                </article>
+                <article class="stat-card">
+                    <div class="stat-icon green">✓</div>
+                    <div><span>Presenças no dia</span><strong id="today-count">0</strong></div>
+                    <small id="attendance-rate">0% da turma</small>
+                </article>
+                <article class="stat-card">
+                    <div class="stat-icon orange">▣</div>
+                    <div><span>Taxa mensal</span><strong id="monthly-rate">0%</strong></div>
+                    <small>Nas chamadas salvas</small>
+                </article>
+                <article class="stat-card">
+                    <div class="stat-icon purple">◎</div>
+                    <div><span>Aulas por semana</span><strong id="week-classes">2</strong></div>
+                    <small>2 turmas</small>
+                </article>
+            </section>
+
+            <section class="dashboard-grid">
+                <article class="panel attendance-panel">
+                    <div class="panel-header">
+                        <div><p class="panel-kicker">Chamada</p><h2>Presença do dia</h2></div>
+                        <div class="class-controls">
+                            <select id="dashboard-class">
+                                <option value="Kids">Kids</option>
+                                <option value="Adultos">Adultos</option>
+                            </select>
+                            <div class="date-controls">
+                                <button type="button" id="previous-date" aria-label="Dia anterior">‹</button>
+                                <input type="date" id="attendance-date">
+                                <button type="button" id="next-date" aria-label="Próximo dia">›</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="attendance-list" id="attendance-list"></div>
+                    <button class="save-button" id="save-attendance">Salvar chamada</button>
+                </article>
+
+            </section>
+            <p class="storage-note">Os dados são salvos neste navegador e neste dispositivo.</p>
+        </div>
+
+        <div class="content hidden" id="students-view">
+            <section class="panel table-panel">
+                <div class="panel-header">
+                    <div><p class="panel-kicker" id="students-kicker">Cadastro</p><h2 id="students-title">Todos os alunos</h2></div>
+                    <div class="student-toolbar">
+                        <button type="button" class="secondary-button hidden" id="clear-class-filter">Todas as turmas</button>
+                        <input class="search-input" id="student-search" type="search" placeholder="Buscar aluno...">
+                    </div>
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead><tr><th>Aluno</th><th>Faixa</th><th>Turma</th><th>Presenças</th><th>Status</th><th></th></tr></thead>
+                        <tbody id="students-table"></tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+
+        <div class="content hidden" id="attendance-view">
+            <section class="panel table-panel">
+                <div class="panel-header">
+                    <div><p class="panel-kicker">Histórico</p><h2>Registro de presenças</h2></div>
+                    <input type="date" id="history-date">
+                </div>
+                <div class="table-wrap">
+                    <table>
+                        <thead><tr><th>Data</th><th>Turma</th><th>Presentes</th><th>Ausentes</th><th>Taxa</th></tr></thead>
+                        <tbody id="history-table"></tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+
+        <div class="content hidden" id="classes-view">
+            <section class="classes-grid" id="classes-grid"></section>
+        </div>
+    </main>
+
+    <div class="modal-backdrop" id="student-modal" hidden>
+        <section class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+            <div class="modal-header">
+                <div><p class="panel-kicker">Cadastro</p><h2 id="modal-title">Novo aluno</h2></div>
+                <button id="close-modal" aria-label="Fechar">×</button>
+            </div>
+            <form id="student-form">
+                <label>Nome completo<input name="name" required placeholder="Ex: Marina Silva"></label>
+                <div class="form-row">
+                    <label>Faixa
+                        <select name="belt" id="belt-select"></select>
+                    </label>
+                    <label>Turma
+                        <select name="className" id="student-class-select">
+                            <option>Kids</option>
+                            <option>Adultos</option>
+                        </select>
+                    </label>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="secondary-button" id="cancel-modal">Cancelar</button>
+                    <button type="submit" class="primary-button">Cadastrar aluno</button>
+                </div>
+            </form>
+        </section>
+    </div>
+
+    <div class="toast" id="toast" role="status"></div>
+
+    <script>
+        function readStoredData(key, fallback) {
+            try {
+                const stored = localStorage.getItem(key);
+                return stored === null ? fallback : JSON.parse(stored);
+            } catch (error) {
+                console.error(`Não foi possível ler ${key} do armazenamento local.`, error);
+                showToast("Não foi possível ler os dados salvos neste navegador.");
+                return fallback;
+            }
+        }
+
+        const sampleStudentIds = [1, 2, 3, 4, 5, 6];
+        let savedStudents = readStoredData("tatami-students", []);
+        let students = Array.isArray(savedStudents)
+            ? savedStudents.filter(student => !sampleStudentIds.includes(student.id))
+            : [];
+        students = students.map(student => ({
+            ...student,
+            className: student.className?.startsWith("Adultos") ? "Adultos" : student.className
+        }));
+        let attendanceRecords = readStoredData("tatami-attendance", {});
+        if (!attendanceRecords || typeof attendanceRecords !== "object" || Array.isArray(attendanceRecords)) {
+            attendanceRecords = {};
+        }
+
+        const $ = (selector) => document.querySelector(selector);
+        const today = new Date();
+        function getLocalDateKey(date = new Date()) {
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, "0");
+            const day = String(date.getDate()).padStart(2, "0");
+            return `${year}-${month}-${day}`;
+        }
+        const todayKey = getLocalDateKey(today);
+        $("#attendance-date").value = todayKey;
+        $("#history-date").value = todayKey;
+
+        function updateTodayLabel(date = new Date()) {
+            $("#today-label").textContent = date.toLocaleDateString("pt-BR", {
+                weekday: "long", day: "2-digit", month: "long"
+            });
+        }
+        updateTodayLabel(today);
+
+        function saveData() {
+            try {
+                localStorage.setItem("tatami-students", JSON.stringify(students));
+                localStorage.setItem("tatami-attendance", JSON.stringify(attendanceRecords));
+                return true;
+            } catch (error) {
+                console.error("Não foi possível salvar os dados no armazenamento local.", error);
+                showToast("Não foi possível salvar. Verifique o espaço disponível no navegador.");
+                return false;
+            }
+        }
+
+        saveData();
+
+        function initials(name) {
+            return name.trim().split(/\s+/).map(part => part[0]).slice(0, 2).join("").toUpperCase();
+        }
+
+        function escapeHTML(value) {
+            return String(value).replace(/[&<>"']/g, character => ({
+                "&": "&amp;",
+                "<": "&lt;",
+                ">": "&gt;",
+                '"': "&quot;",
+                "'": "&#39;"
+            })[character]);
+        }
+
+        function beltClass(belt) {
+            return belt.normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+                .toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+        }
+
+        function updateBeltOptions() {
+            const isKids = $("#student-class-select").value === "Kids";
+            const adultBelts = ["Branca", "Azul", "Roxa", "Marrom", "Preta"];
+            const kidsBelts = [
+                "Branca", "Cinza/Branca", "Cinza", "Cinza/Preta",
+                "Amarela/Branca", "Amarela", "Amarela/Preta",
+                "Laranja/Branca", "Laranja", "Laranja/Preta",
+                "Verde/Branca", "Verde", "Verde/Preta"
+            ];
+            $("#belt-select").innerHTML = (isKids ? kidsBelts : adultBelts)
+                .map(belt => `<option>${belt}</option>`).join("");
+        }
+
+        function currentClassStudents() {
+            const className = $("#dashboard-class").value;
+            return students.filter(student => student.className === className);
+        }
+
+        function attendanceKey() {
+            return `${$("#attendance-date").value}-${$("#dashboard-class").value}`;
+        }
+
+        function renderAttendance() {
+            const key = attendanceKey();
+            const saved = attendanceRecords[key] || {};
+            const list = $("#attendance-list");
+            const classStudents = currentClassStudents();
+
+            list.innerHTML = classStudents.map(student => `
+                <label class="attendance-row">
+                    <input type="checkbox" data-id="${student.id}" ${saved[student.id] ? "checked" : ""}>
+                    <span class="checkmark">✓</span>
+                    <span class="student-avatar belt-${beltClass(student.belt)}">${initials(student.name)}</span>
+                    <span class="student-name"><strong>${escapeHTML(student.name)}</strong><small>Faixa ${escapeHTML(student.belt)}</small></span>
+                </label>
+            `).join("") || '<p class="empty-state">Nenhum aluno nesta turma.</p>';
+            $("#save-attendance").disabled = classStudents.length === 0;
+
+            updateDashboardNumbers();
+        }
+
+        function updateDashboardNumbers() {
+            $("#active-count").textContent = students.filter(s => s.active).length;
+            const checked = [...document.querySelectorAll("#attendance-list input:checked")].length;
+            const total = currentClassStudents().length;
+            $("#today-count").textContent = checked;
+            $("#attendance-rate").textContent = total ? `${Math.round(checked / total * 100)}% da turma` : "0% da turma";
+            const currentMonth = getLocalDateKey().slice(0, 7);
+            const monthlyCalls = Object.entries(attendanceRecords).filter(([key]) => key.startsWith(currentMonth));
+            let possibleAttendance = 0;
+            let recordedAttendance = 0;
+            monthlyCalls.forEach(([key, record]) => {
+                const className = key.slice(11);
+                possibleAttendance += students.filter(student => student.className === className).length;
+                recordedAttendance += Object.values(record).filter(Boolean).length;
+            });
+            const monthlyRate = possibleAttendance
+                ? Math.round(recordedAttendance / possibleAttendance * 100)
+                : 0;
+            $("#monthly-rate").textContent = `${monthlyRate}%`;
+        }
+
+        let selectedStudentClass = null;
+
+        function renderStudents(filter = "") {
+            const filtered = students.filter(student => {
+                const matchesName = student.name.toLowerCase().includes(filter.toLowerCase());
+                const matchesClass = !selectedStudentClass || student.className === selectedStudentClass;
+                return matchesName && matchesClass;
+            });
+            $("#students-table").innerHTML = filtered.map(student => `
+                <tr>
+                    <td><div class="table-student"><span class="student-avatar belt-${beltClass(student.belt)}">${initials(student.name)}</span><div><strong>${escapeHTML(student.name)}</strong></div></div></td>
+                    <td><span class="belt-label belt-${beltClass(student.belt)}">${escapeHTML(student.belt)}</span></td>
+                    <td>${escapeHTML(student.className)}</td>
+                    <td>${student.attendances}</td>
+                    <td><span class="status ${student.active ? "active" : "inactive"}">${student.active ? "Ativo" : "Inativo"}</span></td>
+                    <td><button class="row-menu delete-student" data-id="${student.id}" aria-label="Excluir ${escapeHTML(student.name)}" title="Excluir aluno">⋮</button></td>
+                </tr>
+            `).join("") || '<tr><td colspan="6" class="empty-cell">Nenhum aluno encontrado</td></tr>';
+        }
+
+        function renderHistory() {
+            const date = $("#history-date").value;
+            const matching = Object.entries(attendanceRecords).filter(([key]) => key.startsWith(date));
+            const rows = matching.map(([key, record]) => {
+                const className = key.slice(11) || "Turma";
+                const present = Object.values(record).filter(Boolean).length;
+                const classStudents = students.filter(s => s.className === className).length;
+                const absent = Math.max(classStudents - present, 0);
+                const rate = classStudents ? Math.round(present / classStudents * 100) : 0;
+                return `<tr><td>${date.split("-").reverse().join("/")}</td><td>${escapeHTML(className)}</td><td>${present}</td><td>${absent}</td><td><strong>${rate}%</strong></td></tr>`;
+            });
+            $("#history-table").innerHTML = rows.join("") || '<tr><td colspan="5" class="empty-cell">Sem registros nesta data</td></tr>';
+        }
+
+        function renderClasses() {
+            const classes = [
+                { name: "Kids", time: "Terça e quinta • 19:00 às 20:00", mode: "Gi", icon: "★" },
+                { name: "Adultos", time: "Terça e quinta • 20:00 às 21:30", mode: "Gi", icon: "🥋" }
+            ];
+            $("#classes-grid").innerHTML = classes.map(item => {
+                const count = students.filter(s => s.className === item.name).length;
+                return `<article class="class-card"><div class="class-icon">${item.icon}</div><p>${item.mode}</p><h2>${item.name}</h2><span>${item.time}</span><div class="class-footer"><strong>${count} alunos</strong><button class="view-class" data-class="${item.name}">Ver turma →</button></div></article>`;
+            }).join("");
+        }
+
+        function showToast(message) {
+            const toast = $("#toast");
+            toast.textContent = message;
+            toast.classList.add("show");
+            setTimeout(() => toast.classList.remove("show"), 2600);
+        }
+
+        $("#classes-grid").addEventListener("click", event => {
+            const button = event.target.closest(".view-class");
+            if (!button) return;
+
+            selectedStudentClass = button.dataset.class;
+            $("#students-kicker").textContent = "Turma";
+            $("#students-title").textContent = `Alunos ${selectedStudentClass}`;
+            $("#clear-class-filter").classList.remove("hidden");
+            $("#student-search").value = "";
+            renderStudents();
+
+            document.querySelectorAll(".nav-item").forEach(item => item.classList.remove("active"));
+            document.querySelector('[data-view="students"]').classList.add("active");
+            document.querySelectorAll(".content").forEach(section => section.classList.add("hidden"));
+            $("#students-view").classList.remove("hidden");
+            $("#page-title").textContent = "Alunos";
+            $(".sidebar").classList.remove("open");
+        });
+
+        $("#clear-class-filter").addEventListener("click", () => {
+            selectedStudentClass = null;
+            $("#students-kicker").textContent = "Cadastro";
+            $("#students-title").textContent = "Todos os alunos";
+            $("#clear-class-filter").classList.add("hidden");
+            $("#student-search").value = "";
+            renderStudents();
+        });
+
+        document.querySelectorAll(".nav-item[data-view]").forEach(button => {
+            button.addEventListener("click", () => {
+                document.querySelectorAll(".nav-item").forEach(item => item.classList.remove("active"));
+                button.classList.add("active");
+
+                const view = button.dataset.view;
+                if (view === "students") {
+                    selectedStudentClass = null;
+                    $("#students-kicker").textContent = "Cadastro";
+                    $("#students-title").textContent = "Todos os alunos";
+                    $("#clear-class-filter").classList.add("hidden");
+                    $("#student-search").value = "";
+                    renderStudents();
+                }
+                document.querySelectorAll(".content").forEach(section => section.classList.add("hidden"));
+                $(`#${view}-view`).classList.remove("hidden");
+                $("#page-title").textContent = ({
+                    dashboard: "Visão geral",
+                    attendance: "Presenças",
+                    students: "Alunos",
+                    classes: "Turmas"
+                })[view];
+                $(".sidebar").classList.remove("open");
+            });
+        });
+
+        $("#dashboard-class").addEventListener("change", renderAttendance);
+        $("#attendance-date").addEventListener("change", renderAttendance);
+        $("#history-date").addEventListener("change", renderHistory);
+        function changeAttendanceDate(days) {
+            const date = new Date(`${$("#attendance-date").value}T12:00:00`);
+            date.setDate(date.getDate() + days);
+            $("#attendance-date").value = getLocalDateKey(date);
+            renderAttendance();
+        }
+        $("#previous-date").addEventListener("click", () => changeAttendanceDate(-1));
+        $("#next-date").addEventListener("click", () => changeAttendanceDate(1));
+        $("#student-search").addEventListener("input", event => renderStudents(event.target.value));
+        $("#students-table").addEventListener("click", event => {
+            const deleteButton = event.target.closest(".delete-student");
+            if (!deleteButton) return;
+
+            const studentId = Number(deleteButton.dataset.id);
+            const student = students.find(item => item.id === studentId);
+            if (!student) return;
+
+            if (confirm(`Deseja apagar o perfil de ${student.name}?`)) {
+                const previousStudents = students;
+                const previousAttendanceRecords = attendanceRecords;
+                students = students.filter(item => item.id !== studentId);
+                attendanceRecords = Object.fromEntries(
+                    Object.entries(attendanceRecords).map(([key, record]) => {
+                        const updatedRecord = { ...record };
+                        delete updatedRecord[studentId];
+                        return Object.keys(updatedRecord).length ? [key, updatedRecord] : null;
+                    }).filter(Boolean)
+                );
+                if (!saveData()) {
+                    students = previousStudents;
+                    attendanceRecords = previousAttendanceRecords;
+                    renderStudents($("#student-search").value);
+                    return;
+                }
+                renderStudents($("#student-search").value);
+                renderAttendance();
+                renderClasses();
+                showToast("Perfil do aluno apagado!");
+            }
+        });
+
+        $("#attendance-list").addEventListener("change", updateDashboardNumbers);
+        $("#save-attendance").addEventListener("click", () => {
+            const record = {};
+            const key = attendanceKey();
+            const previousRecord = attendanceRecords[key] || {};
+            const previousCounts = new Map(students.map(student => [student.id, student.attendances]));
+            document.querySelectorAll("#attendance-list input").forEach(input => {
+                const studentId = Number(input.dataset.id);
+                record[studentId] = input.checked;
+                const student = students.find(s => s.id === Number(input.dataset.id));
+                if (student) {
+                    const previousValue = Boolean(previousRecord[studentId]);
+                    const newValue = input.checked;
+                    if (newValue !== previousValue) {
+                        student.attendances = Math.max(0, student.attendances + (newValue ? 1 : -1));
+                    }
+                }
+            });
+            attendanceRecords[key] = record;
+            if (!saveData()) {
+                attendanceRecords[key] = previousRecord;
+                students.forEach(student => {
+                    student.attendances = previousCounts.get(student.id);
+                });
+                updateDashboardNumbers();
+                return;
+            }
+            updateDashboardNumbers();
+            renderHistory();
+            showToast("Chamada salva com sucesso!");
+        });
+
+        const modal = $("#student-modal");
+        $("#open-student-modal").addEventListener("click", () => {
+            modal.hidden = false;
+            setTimeout(() => modal.querySelector("input").focus(), 50);
+        });
+        function closeModal() { modal.hidden = true; $("#student-form").reset(); }
+        $("#close-modal").addEventListener("click", closeModal);
+        $("#cancel-modal").addEventListener("click", closeModal);
+        modal.addEventListener("click", event => { if (event.target === modal) closeModal(); });
+
+        $("#student-class-select").addEventListener("change", updateBeltOptions);
+
+        $("#student-form").addEventListener("submit", event => {
+            event.preventDefault();
+            const data = new FormData(event.currentTarget);
+            const name = String(data.get("name") || "").trim();
+            if (!name) {
+                const nameInput = event.currentTarget.elements.name;
+                nameInput.setCustomValidity("Informe o nome do aluno.");
+                nameInput.reportValidity();
+                nameInput.addEventListener("input", () => nameInput.setCustomValidity(""), { once: true });
+                return;
+            }
+            const student = {
+                id: Date.now(),
+                name,
+                belt: data.get("belt"),
+                className: data.get("className"),
+                attendances: 0,
+                active: true
+            };
+            students.push(student);
+            if (!saveData()) {
+                students = students.filter(item => item.id !== student.id);
+                return;
+            }
+            closeModal();
+            renderStudents();
+            renderAttendance();
+            renderClasses();
+            showToast("Aluno cadastrado com sucesso!");
+        });
+
+        $(".mobile-menu").addEventListener("click", () => $(".sidebar").classList.toggle("open"));
+        document.addEventListener("keydown", event => {
+            if (event.key === "Escape") {
+                $(".sidebar").classList.remove("open");
+                if (!modal.hidden) closeModal();
+            }
+        });
+
+        let displayedDateKey = todayKey;
+        setInterval(() => {
+            const currentDateKey = getLocalDateKey();
+            if (currentDateKey !== displayedDateKey) {
+                displayedDateKey = currentDateKey;
+                $("#attendance-date").value = currentDateKey;
+                $("#history-date").value = currentDateKey;
+                updateTodayLabel();
+                renderAttendance();
+                renderHistory();
+            }
+        }, 30000);
+
+        renderAttendance();
+        renderStudents();
+        renderHistory();
+        renderClasses();
+        updateBeltOptions();
+    </script>
+</body>
+</html>
