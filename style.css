@@ -311,6 +311,24 @@ td { height: 68px; padding: 8px 18px; border-top: 1px solid #f0f1f4; font-size: 
 .status.active { background: #e7f5ef; color: var(--green); }
 .status.inactive { background: #eee; color: #777; }
 .row-menu { border: 0; background: none; color: #969dab; }
+.student-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.student-actions button {
+    min-height: 32px;
+    padding: 0 9px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: #fff;
+    color: var(--text);
+    font-size: 10px;
+    font-weight: 700;
+}
+.student-actions .delete-student {
+    color: #b34646;
+}
 .empty-cell, .empty-state { height: 100px; text-align: center; color: var(--muted); }
 
 .classes-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }

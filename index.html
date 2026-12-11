@@ -110,7 +110,7 @@
                 </div>
                 <div class="table-wrap">
                     <table>
-                        <thead><tr><th>Aluno</th><th>Faixa</th><th>Turma</th><th>Observação</th><th>Presenças</th><th>Status</th><th></th></tr></thead>
+                        <thead><tr><th>Aluno</th><th>Faixa</th><th>Turma</th><th>Nascimento</th><th>Observação</th><th>Presenças</th><th>Status</th><th>Ações</th></tr></thead>
                         <tbody id="students-table"></tbody>
                     </table>
                 </div>
@@ -145,6 +145,9 @@
             </div>
             <form id="student-form">
                 <label>Nome completo<input name="name" required placeholder="Ex: Marina Silva"></label>
+                <label>Data de nascimento (DD/MM/AAAA)
+                    <input name="birthDate" type="text" id="birth-date-input" inputmode="numeric" maxlength="10" placeholder="DD/MM/AAAA" autocomplete="bday">
+                </label>
                 <div class="form-row">
                     <label>Faixa
                         <select name="belt" id="belt-select"></select>
@@ -247,8 +250,33 @@
                 .toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
         }
 
-        function updateBeltOptions() {
+        function formatBirthDate(date) {
+            if (!date) return '<span class="muted-text">—</span>';
+            const [year, month, day] = date.split("-");
+            return `${day}/${month}/${year}`;
+        }
+
+        function parseBirthDate(value) {
+            const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(value);
+            if (!match) return null;
+            const day = Number(match[1]);
+            const month = Number(match[2]);
+            const year = Number(match[3]);
+            const date = new Date(0);
+            date.setHours(0, 0, 0, 0);
+            date.setFullYear(year, month - 1, day);
+            if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) {
+                return null;
+            }
+            if (date > new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate())) {
+                return null;
+            }
+            return `${String(year).padStart(4, "0")}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+        }
+
+        function updateBeltOptions(preferredBelt) {
             const isKids = $("#student-class-select").value === "Kids";
+            const selectedBelt = preferredBelt || $("#belt-select").value;
             const adultBelts = ["Branca", "Azul", "Roxa", "Marrom", "Preta"];
             const kidsBelts = [
                 "Branca", "Cinza/Branca", "Cinza", "Cinza/Preta",
@@ -256,8 +284,12 @@
                 "Laranja/Branca", "Laranja", "Laranja/Preta",
                 "Verde/Branca", "Verde", "Verde/Preta"
             ];
-            $("#belt-select").innerHTML = (isKids ? kidsBelts : adultBelts)
+            const availableBelts = isKids ? kidsBelts : adultBelts;
+            $("#belt-select").innerHTML = availableBelts
                 .map(belt => `<option>${belt}</option>`).join("");
+            if (availableBelts.includes(selectedBelt)) {
+                $("#belt-select").value = selectedBelt;
+            }
         }
 
         function currentClassStudents() {
@@ -322,12 +354,18 @@
                     <td><div class="table-student"><span class="student-avatar belt-${beltClass(student.belt)}">${initials(student.name)}</span><div><strong>${escapeHTML(student.name)}</strong></div></div></td>
                     <td><span class="belt-label belt-${beltClass(student.belt)}">${escapeHTML(student.belt)}</span></td>
                     <td>${escapeHTML(student.className)}</td>
+                    <td>${formatBirthDate(student.birthDate)}</td>
                     <td class="observation-cell">${student.observation ? escapeHTML(student.observation) : '<span class="muted-text">—</span>'}</td>
                     <td>${student.attendances}</td>
                     <td><span class="status ${student.active ? "active" : "inactive"}">${student.active ? "Ativo" : "Inativo"}</span></td>
-                    <td><button class="row-menu delete-student" data-id="${student.id}" aria-label="Excluir ${escapeHTML(student.name)}" title="Excluir aluno">⋮</button></td>
+                    <td>
+                        <div class="student-actions">
+                            <button type="button" class="edit-student" data-id="${student.id}">Editar</button>
+                            <button type="button" class="delete-student" data-id="${student.id}" aria-label="Excluir ${escapeHTML(student.name)}" title="Excluir aluno">Apagar</button>
+                        </div>
+                    </td>
                 </tr>
-            `).join("") || '<tr><td colspan="7" class="empty-cell">Nenhum aluno encontrado</td></tr>';
+            `).join("") || '<tr><td colspan="8" class="empty-cell">Nenhum aluno encontrado</td></tr>';
         }
 
         function renderHistory() {
@@ -428,7 +466,15 @@
         $("#previous-date").addEventListener("click", () => changeAttendanceDate(-1));
         $("#next-date").addEventListener("click", () => changeAttendanceDate(1));
         $("#student-search").addEventListener("input", event => renderStudents(event.target.value));
+        let editingStudentId = null;
         $("#students-table").addEventListener("click", event => {
+            const editButton = event.target.closest(".edit-student");
+            if (editButton) {
+                const student = students.find(item => item.id === Number(editButton.dataset.id));
+                if (student) openStudentModal(student);
+                return;
+            }
+
             const deleteButton = event.target.closest(".delete-student");
             if (!deleteButton) return;
 
@@ -493,13 +539,30 @@
         });
 
         const modal = $("#student-modal");
-        $("#open-student-modal").addEventListener("click", () => {
+        function openStudentModal(student = null) {
+            editingStudentId = student ? student.id : null;
+            $("#student-form").reset();
+            $("#modal-title").textContent = student ? "Editar perfil do aluno" : "Novo aluno";
+            $("#student-form button[type='submit']").textContent = student ? "Salvar alterações" : "Cadastrar aluno";
+            if (student) {
+                $("#student-form").elements.name.value = student.name;
+                $("#student-class-select").value = student.className;
+                updateBeltOptions(student.belt);
+                $("#birth-date-input").value = student.birthDate ? formatBirthDate(student.birthDate) : "";
+                $("#student-form").elements.observation.value = student.observation || "";
+            } else {
+                updateBeltOptions();
+            }
             modal.hidden = false;
             setTimeout(() => modal.querySelector("input").focus(), 50);
-        });
+        }
+        $("#open-student-modal").addEventListener("click", () => openStudentModal());
         function closeModal() {
             modal.hidden = true;
             $("#student-form").reset();
+            editingStudentId = null;
+            $("#modal-title").textContent = "Novo aluno";
+            $("#student-form button[type='submit']").textContent = "Cadastrar aluno";
             updateBeltOptions();
         }
         $("#close-modal").addEventListener("click", closeModal);
@@ -507,6 +570,17 @@
         modal.addEventListener("click", event => { if (event.target === modal) closeModal(); });
 
         $("#student-class-select").addEventListener("change", updateBeltOptions);
+        $("#birth-date-input").addEventListener("input", event => {
+            const digits = event.target.value.replace(/\D/g, "").slice(0, 8);
+            if (digits.length > 4) {
+                event.target.value = `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`;
+            } else if (digits.length > 2) {
+                event.target.value = `${digits.slice(0, 2)}/${digits.slice(2)}`;
+            } else {
+                event.target.value = digits;
+            }
+            event.target.setCustomValidity("");
+        });
 
         $("#student-form").addEventListener("submit", event => {
             event.preventDefault();
@@ -519,25 +593,51 @@
                 nameInput.addEventListener("input", () => nameInput.setCustomValidity(""), { once: true });
                 return;
             }
-            const student = {
-                id: Date.now(),
+            const birthDateInput = $("#birth-date-input");
+            const typedBirthDate = birthDateInput.value.trim();
+            const birthDate = typedBirthDate ? parseBirthDate(typedBirthDate) : "";
+            if (typedBirthDate && !birthDate) {
+                birthDateInput.setCustomValidity("Digite uma data válida, no formato DD/MM/AAAA, sem data futura.");
+                birthDateInput.reportValidity();
+                birthDateInput.addEventListener("input", () => birthDateInput.setCustomValidity(""), { once: true });
+                return;
+            }
+            const studentData = {
                 name,
                 belt: data.get("belt"),
                 className: data.get("className"),
+                birthDate,
                 observation: String(data.get("observation") || "").trim(),
-                attendances: 0,
-                active: true
             };
-            students.push(student);
+            const previousStudent = editingStudentId
+                ? students.find(student => student.id === editingStudentId)
+                : null;
+            let student;
+            if (previousStudent) {
+                student = { ...previousStudent, ...studentData };
+                students = students.map(item => item.id === editingStudentId ? student : item);
+            } else {
+                student = {
+                    id: Date.now(),
+                    ...studentData,
+                    attendances: 0,
+                    active: true
+                };
+                students.push(student);
+            }
             if (!saveData()) {
-                students = students.filter(item => item.id !== student.id);
+                if (previousStudent) {
+                    students = students.map(item => item.id === previousStudent.id ? previousStudent : item);
+                } else {
+                    students = students.filter(item => item.id !== student.id);
+                }
                 return;
             }
             closeModal();
-            renderStudents();
+            renderStudents($("#student-search").value);
             renderAttendance();
             renderClasses();
-            showToast("Aluno cadastrado com sucesso!");
+            showToast(previousStudent ? "Perfil do aluno atualizado!" : "Aluno cadastrado com sucesso!");
         });
 
         $(".mobile-menu").addEventListener("click", () => $(".sidebar").classList.toggle("open"));
