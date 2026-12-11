@@ -156,6 +156,9 @@
                         </select>
                     </label>
                 </div>
+                <label>Observação
+                    <textarea name="observation" placeholder="Ex: Lesão no joelho, alergia ou informação importante"></textarea>
+                </label>
                 <div class="modal-actions">
                     <button type="button" class="secondary-button" id="cancel-modal">Cancelar</button>
                     <button type="submit" class="primary-button">Cadastrar aluno</button>
@@ -316,7 +319,7 @@
             });
             $("#students-table").innerHTML = filtered.map(student => `
                 <tr>
-                    <td><div class="table-student"><span class="student-avatar belt-${beltClass(student.belt)}">${initials(student.name)}</span><div><strong>${escapeHTML(student.name)}</strong></div></div></td>
+                    <td><div class="table-student"><span class="student-avatar belt-${beltClass(student.belt)}">${initials(student.name)}</span><div><strong>${escapeHTML(student.name)}</strong>${student.observation ? `<small title="${escapeHTML(student.observation)}">${escapeHTML(student.observation)}</small>` : ""}</div></div></td>
                     <td><span class="belt-label belt-${beltClass(student.belt)}">${escapeHTML(student.belt)}</span></td>
                     <td>${escapeHTML(student.className)}</td>
                     <td>${student.attendances}</td>
@@ -493,7 +496,11 @@
             modal.hidden = false;
             setTimeout(() => modal.querySelector("input").focus(), 50);
         });
-        function closeModal() { modal.hidden = true; $("#student-form").reset(); }
+        function closeModal() {
+            modal.hidden = true;
+            $("#student-form").reset();
+            updateBeltOptions();
+        }
         $("#close-modal").addEventListener("click", closeModal);
         $("#cancel-modal").addEventListener("click", closeModal);
         modal.addEventListener("click", event => { if (event.target === modal) closeModal(); });
@@ -516,6 +523,7 @@
                 name,
                 belt: data.get("belt"),
                 className: data.get("className"),
+                observation: String(data.get("observation") || "").trim(),
                 attendances: 0,
                 active: true
             };
