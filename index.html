@@ -110,7 +110,7 @@
                 </div>
                 <div class="table-wrap">
                     <table>
-                        <thead><tr><th>Aluno</th><th>Faixa</th><th>Turma</th><th>Presenças</th><th>Status</th><th></th></tr></thead>
+                        <thead><tr><th>Aluno</th><th>Faixa</th><th>Turma</th><th>Observação</th><th>Presenças</th><th>Status</th><th></th></tr></thead>
                         <tbody id="students-table"></tbody>
                     </table>
                 </div>
@@ -319,14 +319,15 @@
             });
             $("#students-table").innerHTML = filtered.map(student => `
                 <tr>
-                    <td><div class="table-student"><span class="student-avatar belt-${beltClass(student.belt)}">${initials(student.name)}</span><div><strong>${escapeHTML(student.name)}</strong>${student.observation ? `<small title="${escapeHTML(student.observation)}">${escapeHTML(student.observation)}</small>` : ""}</div></div></td>
+                    <td><div class="table-student"><span class="student-avatar belt-${beltClass(student.belt)}">${initials(student.name)}</span><div><strong>${escapeHTML(student.name)}</strong></div></div></td>
                     <td><span class="belt-label belt-${beltClass(student.belt)}">${escapeHTML(student.belt)}</span></td>
                     <td>${escapeHTML(student.className)}</td>
+                    <td class="observation-cell">${student.observation ? escapeHTML(student.observation) : '<span class="muted-text">—</span>'}</td>
                     <td>${student.attendances}</td>
                     <td><span class="status ${student.active ? "active" : "inactive"}">${student.active ? "Ativo" : "Inativo"}</span></td>
                     <td><button class="row-menu delete-student" data-id="${student.id}" aria-label="Excluir ${escapeHTML(student.name)}" title="Excluir aluno">⋮</button></td>
                 </tr>
-            `).join("") || '<tr><td colspan="6" class="empty-cell">Nenhum aluno encontrado</td></tr>';
+            `).join("") || '<tr><td colspan="7" class="empty-cell">Nenhum aluno encontrado</td></tr>';
         }
 
         function renderHistory() {
